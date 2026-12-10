@@ -176,5 +176,10 @@ test("rendered: the workbook is valid JSON and every query reads the workspace",
   for (const q of queries) {
     assert.match(q.content.crossComponentResources[0], /\/workspaces\/log-invi-prod-001$/i, q.name);
     assert.equal(q.content.timeContextFromParameter, "TimeRange", q.name);
+    // An empty tile says what it means; the portal's own "The query returned no results" reads as broken.
+    assert.match(q.content.noDataMessage ?? "", /^Ingen .+ i valgt tidsrom\.$/, q.name);
   }
+  const availability = queries.find((q) => q.name === "availability");
+  assert.deepEqual(availability.content.chartSettings.ySettings, { min: 0, max: 100 }, "uptime is a percentage");
+  assert.equal(queries.find((q) => q.name === "slow-queries").content.noDataMessage, "Ingen spørringer over 2 sekunder i valgt tidsrom.");
 });
