@@ -6,7 +6,7 @@
 #   --deployment  key in Infrastructure/safety/manifest.json: main, adminapp-a, adminapp-b-rbac, adminapp-c-domain,
 #                 studioapi-a, studioapi-b-rbac, studio-web-a, studio-web-b-rbac, studio-web-c-domain,
 #                 studio-web-d-domain-tls,
-#                 swa-web, swa-domain-app-cetchapp-com, swa-domain-invi-lol, swa-domain-www-invi-lol
+#                 swa-web, swa-domain-app-cetchapp-com, swa-domain-invi-lol, swa-domain-www-invi-lol, observability
 #   --dry-run     rehearsal: runs every check and the gate, prints what would be deployed and every reason a real run would
 #                 stop, and NEVER deploys (it also needs no terminal and tolerates a dirty tree and missing secure parameters,
 #                 which it then reports as blockers)

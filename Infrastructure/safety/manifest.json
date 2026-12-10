@@ -178,6 +178,16 @@
       "why": "Read-only values the platform fills in. The template cannot carry them and a PUT leaves them as they are."
     },
     {
+      "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+      "ops": [
+        "Delete"
+      ],
+      "paths": [
+        "properties.currentValue"
+      ],
+      "why": "Read-only: the value the server reports in effect. A template sets properties.value; currentValue follows it and cannot be written."
+    },
+    {
       "type": "Microsoft.Insights/components",
       "ops": [
         "Create"
@@ -1568,6 +1578,322 @@
         {
           "type": "Microsoft.Web/staticSites/customDomains",
           "name": "swa-invi-web-prod-001/www.invi.lol"
+        }
+      ]
+    },
+    "observability": {
+      "description": "Monitoring in one place (docs/observability.md): the shared Application Insights appi-invi-prod-001, the action group (subscription Owner role), alerts, availability tests and the workbook Invi prod; diagnostic settings for the Auth API, Key Vault and MySQL; the MySQL slow query log. Writes no App Settings and no site configuration, so no app restarts. Contributor is enough",
+      "template": "Infrastructure/modules/observability.bicep",
+      "parameters": "Infrastructure/environments/prod.observability.bicepparam",
+      "deploymentName": "invi-prod-observability-001",
+      "secureEnvironment": [],
+      "allowedCreates": [
+        {
+          "type": "Microsoft.Insights/components",
+          "name": "appi-invi-prod-001",
+          "why": "the shared Application Insights resource all apps move to in phase 2, workspace-based in log-invi-prod-001 like the five per-app ones"
+        },
+        {
+          "type": "Microsoft.Insights/actionGroups",
+          "name": "ag-invi-prod-001",
+          "why": "who is told: e-mail to the users assigned the Owner role on the subscription; no address in Git"
+        },
+        {
+          "type": "Microsoft.Insights/webtests",
+          "name": "webtest-invi-data-api-prod-001",
+          "why": "standard availability test of a public URL from three locations every 15 minutes (billed per run)"
+        },
+        {
+          "type": "Microsoft.Insights/webtests",
+          "name": "webtest-invi-studio-prod-001",
+          "why": "standard availability test of a public URL from three locations every 15 minutes (billed per run)"
+        },
+        {
+          "type": "Microsoft.Insights/webtests",
+          "name": "webtest-invi-landing-prod-001",
+          "why": "standard availability test of a public URL from three locations every 15 minutes (billed per run)"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-availability-data-api-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-availability-studio-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-availability-landing-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-data-api-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-auth-api-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-admin-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-studio-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-studio-api-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-healthcheck-studio-api-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/scheduledQueryRules",
+          "name": "alert-invi-exceptions-prod-001",
+          "why": "log search alert on the workspace to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-plan-cpu-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-plan-memory-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-cpu-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-storage-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-connections-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-cpu-credits-prod-001",
+          "why": "metric alert to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/scheduledQueryRules",
+          "name": "alert-invi-log-cap-prod-001",
+          "why": "log search alert on the workspace to the action group"
+        },
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "diag-app-invi-auth-api-prod-001",
+          "why": "missing diagnostic setting, to the existing workspace (none exists live for this resource)"
+        },
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "diag-kv-invi-prod-001",
+          "why": "missing diagnostic setting, to the existing workspace (none exists live for this resource)"
+        },
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "diag-mysql-invi-prod-001",
+          "why": "missing diagnostic setting, to the existing workspace (none exists live for this resource)"
+        },
+        {
+          "type": "Microsoft.Insights/workbooks",
+          "name": "de03b6c6-d33a-45f5-b16e-47c831cf5186",
+          "why": "the workbook Invi prod over the workspace (fixed GUID name)"
+        }
+      ],
+      "allowedUnsupported": [],
+      "allowedNewSettings": {},
+      "allowedRemovedSettings": {},
+      "allowedChanges": [
+        {
+          "whatif": true,
+          "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+          "resource": "mysql-invi-prod-001/slow_query_log",
+          "property": "properties.value",
+          "before": "OFF",
+          "after": "ON",
+          "why": "turns on the MySQL slow query log (dynamic parameter, no restart); exactly OFF to ON. Inert once applied: what-if then reports no change"
+        },
+        {
+          "whatif": true,
+          "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+          "resource": "mysql-invi-prod-001/slow_query_log",
+          "property": "properties.source",
+          "before": "system-default",
+          "after": "user-override",
+          "why": "the same change as recorded by the server: a value set by the template is a user override"
+        },
+        {
+          "whatif": true,
+          "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+          "resource": "mysql-invi-prod-001/long_query_time",
+          "property": "properties.value",
+          "before": "10",
+          "after": "2",
+          "why": "logs queries slower than 2 seconds instead of 10 (dynamic parameter, no restart); exactly 10 to 2. Inert once applied"
+        },
+        {
+          "whatif": true,
+          "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+          "resource": "mysql-invi-prod-001/long_query_time",
+          "property": "properties.source",
+          "before": "system-default",
+          "after": "user-override",
+          "why": "the same change as recorded by the server: a value set by the template is a user override"
+        }
+      ],
+      "residualRisks": [
+        {
+          "id": "R-OBS-OWNER-EMAIL",
+          "text": "Alerts are e-mailed to the users assigned the Owner role directly on the subscription (an Azure Resource Manager role receiver), today one user. A group assignment does not receive them, and a change of owner changes who is told. After the first deployment, send a test notification from the action group ag-invi-prod-001 and confirm it arrived."
+        },
+        {
+          "id": "R-OBS-CLOUDFLARE",
+          "text": "api.cetchapp.com and studio.invi.lol are proxied by Cloudflare. A Cloudflare rule that challenges or blocks the Azure availability test agents makes the tests fail although the apps are up (a false alarm, not an outage). Read AppAvailabilityResults after the first hour."
+        },
+        {
+          "id": "R-OBS-SMART-DETECTION",
+          "text": "Creating appi-invi-prod-001 makes Azure add a Failure Anomalies smart detection rule bound to the existing hand-made action group Application Insights Smart Detection, outside this template. That group e-mails the Monitoring Contributor and Monitoring Reader roles, which nobody holds."
+        },
+        {
+          "id": "R-OBS-MYSQL-PARAMETERS",
+          "text": "slow_query_log and long_query_time are written on the live MySQL server. Both are dynamic (no restart). The gate sees them only through what-if. Rollback: this deployment with slowQueryLogEnabled = false and slowQueryThresholdSeconds = 10 (the server defaults), with the reverse transitions in allowedChanges."
+        },
+        {
+          "id": "R-OBS-COST",
+          "text": "Standard availability tests are billed per run (about 26,000 runs, about 17 USD a month with 3 tests, 3 locations, 15 minutes). The alert rules cost a few USD a month. The new logs (Auth API, Key Vault audit, MySQL slow queries) count against the 1 GB daily cap of log-invi-prod-001."
+        }
+      ],
+      "touches": [
+        {
+          "type": "Microsoft.Insights/components",
+          "name": "appi-invi-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/actionGroups",
+          "name": "ag-invi-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/webtests",
+          "name": "webtest-invi-data-api-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/webtests",
+          "name": "webtest-invi-studio-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/webtests",
+          "name": "webtest-invi-landing-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-availability-data-api-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-availability-studio-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-availability-landing-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-data-api-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-auth-api-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-admin-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-studio-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-http5xx-studio-api-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-healthcheck-studio-api-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/scheduledQueryRules",
+          "name": "alert-invi-exceptions-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-plan-cpu-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-plan-memory-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-cpu-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-storage-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-connections-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/metricAlerts",
+          "name": "alert-invi-mysql-cpu-credits-prod-001"
+        },
+        {
+          "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+          "name": "mysql-invi-prod-001/slow_query_log"
+        },
+        {
+          "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+          "name": "mysql-invi-prod-001/long_query_time"
+        },
+        {
+          "type": "Microsoft.Insights/scheduledQueryRules",
+          "name": "alert-invi-log-cap-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "diag-app-invi-auth-api-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "diag-kv-invi-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "diag-mysql-invi-prod-001"
+        },
+        {
+          "type": "Microsoft.Insights/workbooks",
+          "name": "de03b6c6-d33a-45f5-b16e-47c831cf5186"
         }
       ]
     }

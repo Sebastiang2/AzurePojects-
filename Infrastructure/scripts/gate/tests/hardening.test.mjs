@@ -228,6 +228,19 @@ test("the gate's collector and orchestrator contain no Azure write verb (what-if
   }
 });
 
+// Without --subscription the CLI signs in with the account of its DEFAULT subscription. When that is another tenant, the call
+// fails (AADSTS50020) and the gate stops on missing evidence: the three diagnostic-settings listings did, 2026-12-10. az rest
+// takes the subscription from its URL.
+test("every az call of the collector names the subscription (az rest by its URL)", () => {
+  const source = readFileSync(join(scriptsDir, "gate", "collect-live.sh"), "utf8");
+  const calls = source.split(/\r?\n/).filter((l) => !/^\s*#/.test(l) && /^\s*(call|call_bag|show_not_found)\b.*\saz\s/.test(l));
+  assert.ok(calls.length >= 20, `expected the collector's listings, found ${calls.length}`);
+  for (const line of calls) {
+    if (/\saz\s+rest\s/.test(line)) assert.match(line, /--url "(\$REST|\$site)/, `az rest without a subscription-scoped URL: ${line.trim()}`);
+    else assert.match(line, /--subscription "\$SUB"/, `az call without --subscription: ${line.trim()}`);
+  }
+});
+
 test("the collector writes nothing to disk that did not pass a scrubber", () => {
   const source = readFileSync(join(scriptsDir, "gate", "collect-live.sh"), "utf8");
   const writes = source.split(/\r?\n/).filter((l) => /(^|[^2&])>\s*"\$OUT\//.test(l) && !/^\s*#/.test(l));
