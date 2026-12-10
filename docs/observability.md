@@ -17,6 +17,8 @@ nøkkelen `observability` bak sikkerhetsgaten.
 Dashboardet viser: appene med forespørsler, 5xx, 4xx, unntak og p95-svartid; oppetid fra utsiden; 5xx og unntak over tid;
 de hyppigste unntakene; kall som feilet; plattformfeil (oppstart, container); CPU og minne for App Service-planen og MySQL;
 trege MySQL-spørringer; loggvolum per dag. `GET /` (Always On-ping) og helsesjekker er holdt utenfor forespørselstallene.
+Alt gjelder valgt **Tidsrom** øverst (standard 24 timer). En tom rute sier «Ingen … i valgt tidsrom»: da har det ikke skjedd
+noe der, den er ikke ødelagt. Velg 7 eller 30 dager for å se lenger tilbake.
 
 Tabellene i workspacet:
 

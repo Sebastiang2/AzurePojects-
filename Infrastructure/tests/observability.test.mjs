@@ -146,6 +146,26 @@ test("rendered: the shared Application Insights resource is workspace-based in t
   assert.match(appi.properties.WorkspaceResourceId, /\/workspaces\/log-invi-prod-001$/);
 });
 
+// After the first deployment (2026-12-10) the post-deployment gate failed on two what-if entries that were no change at all.
+test("rendered: each diagnostic setting declares the destination type Azure reports back, so what-if sees no removal", { skip: !haveSnapshot }, () => {
+  const destination = Object.fromEntries(
+    render().filter((r) => r.type === "Microsoft.Insights/diagnosticSettings").map((r) => [r.name, r.properties.logAnalyticsDestinationType ?? null]),
+  );
+  assert.deepEqual(destination, {
+    "diag-app-invi-auth-api-prod-001": null, // App Service reports none
+    "diag-kv-invi-prod-001": "Dedicated",
+    "diag-mysql-invi-prod-001": "AzureDiagnostics", // set by Azure for this server when left out
+  });
+});
+
+test("the workbook's content is platform noise only as a Create of serializedData (a GET leaves it out)", () => {
+  const rules = manifest.noise.filter((n) => n.type === "Microsoft.Insights/workbooks");
+  assert.equal(rules.length, 1);
+  assert.deepEqual(rules[0].ops, ["Create"], "a Modify or Delete of the content is never noise");
+  assert.deepEqual(rules[0].paths, ["properties.serializedData"], "nothing else of a workbook is noise");
+  assert.match(rules[0].why, /canFetchContent/);
+});
+
 test("rendered: the workbook is valid JSON and every query reads the workspace", { skip: !haveSnapshot }, () => {
   const workbook = render().find((r) => r.type === "Microsoft.Insights/workbooks");
   assert.equal(workbook.properties.displayName, "Invi prod");
@@ -156,5 +176,10 @@ test("rendered: the workbook is valid JSON and every query reads the workspace",
   for (const q of queries) {
     assert.match(q.content.crossComponentResources[0], /\/workspaces\/log-invi-prod-001$/i, q.name);
     assert.equal(q.content.timeContextFromParameter, "TimeRange", q.name);
+    // An empty tile says what it means; the portal's own "The query returned no results" reads as broken.
+    assert.match(q.content.noDataMessage ?? "", /^Ingen .+ i valgt tidsrom\.$/, q.name);
   }
+  const availability = queries.find((q) => q.name === "availability");
+  assert.deepEqual(availability.content.chartSettings.ySettings, { min: 0, max: 100 }, "uptime is a percentage");
+  assert.equal(queries.find((q) => q.name === "slow-queries").content.noDataMessage, "Ingen spørringer over 2 sekunder i valgt tidsrom.");
 });

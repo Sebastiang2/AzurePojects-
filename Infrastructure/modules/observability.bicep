@@ -577,13 +577,15 @@ resource keyVaultDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-p
   }
 }
 
-// Queries slower than long_query_time, in AzureDiagnostics (Category MySqlSlowLogs).
+// Queries slower than long_query_time, in AzureDiagnostics (Category MySqlSlowLogs). The destination type is the value Azure
+// sets for this server and reports back; left out, every later what-if reports it as removed (seen 2026-12-10, first deploy).
 resource mysqlDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   name: 'diag-${mysqlServerName}'
   scope: mysqlServer
 
   properties: {
     workspaceId: logAnalytics.id
+    logAnalyticsDestinationType: 'AzureDiagnostics'
     logs: [
       {
         category: 'MySqlSlowLogs'
@@ -599,11 +601,13 @@ var workspaceScope = [
   logAnalytics.id
 ]
 
-func kqlTile(name string, title string, query string, visualization string, width string, workspace string[]) object => {
+// noData is what an empty tile says instead of the portal's "The query returned no results", which reads as broken when it
+// means nothing went wrong. settings adds item keys, such as chartSettings.
+func kqlTile(name string, title string, query string, visualization string, width string, workspace string[], noData string, settings object) object => {
   type: 3
   name: name
   customWidth: width
-  content: {
+  content: union({
     version: 'KqlItem/1.0'
     title: title
     query: query
@@ -613,7 +617,8 @@ func kqlTile(name string, title string, query string, visualization string, widt
     resourceType: 'microsoft.operationalinsights/workspaces'
     crossComponentResources: workspace
     visualization: visualization
-  }
+    noDataMessage: noData
+  }, settings)
 }
 
 func metricTile(name string, title string, resourceType string, resourceId string, metrics string[], width string) object => {
@@ -691,37 +696,44 @@ AppRequests
 | join kind=leftouter (AppExceptions | summarize Unntak = count() by App = AppRoleName) on App
 | project App, ['Forespørsler'], ['5xx'], ['4xx'], Unntak = coalesce(Unntak, 0), ['p95 ms']
 | order by App asc
-''', 'table', '100', workspaceScope)
+''', 'table', '100', workspaceScope, 'Ingen forespørsler i valgt tidsrom.', {})
   kqlTile('availability', 'Oppetid fra utsiden (%)', '''
 AppAvailabilityResults
 | summarize ['Oppetid %'] = round(100.0 * countif(Success == true) / count(), 1) by bin(TimeGenerated, {TimeRange:grain}), Name
-''', 'timechart', '50', workspaceScope)
+''', 'timechart', '50', workspaceScope, 'Ingen testresultater i valgt tidsrom.', {
+    chartSettings: {
+      ySettings: {
+        min: 0
+        max: 100
+      }
+    }
+  })
   kqlTile('http5xx', 'HTTP 5xx per app', '''
 AppRequests
 | where toint(ResultCode) >= 500
 | summarize Antall = count() by bin(TimeGenerated, {TimeRange:grain}), AppRoleName
-''', 'timechart', '50', workspaceScope)
+''', 'timechart', '50', workspaceScope, 'Ingen 5xx-svar i valgt tidsrom.', {})
   kqlTile('exceptions', 'Unntak per app', '''
 AppExceptions
 | summarize Antall = count() by bin(TimeGenerated, {TimeRange:grain}), AppRoleName
-''', 'timechart', '50', workspaceScope)
+''', 'timechart', '50', workspaceScope, 'Ingen unntak i valgt tidsrom.', {})
   kqlTile('top-exceptions', 'Hyppigste unntak', '''
 AppExceptions
 | summarize Antall = count(), Sist = max(TimeGenerated) by App = AppRoleName, ExceptionType, Melding = substring(OuterMessage, 0, 200)
 | top 20 by Antall
-''', 'table', '50', workspaceScope)
+''', 'table', '50', workspaceScope, 'Ingen unntak i valgt tidsrom.', {})
   kqlTile('dependencies', 'Kall som feilet (avhengigheter)', '''
 AppDependencies
 | where Success == false
 | summarize Antall = count(), Sist = max(TimeGenerated) by App = AppRoleName, Target, ResultCode
 | top 20 by Antall
-''', 'table', '50', workspaceScope)
+''', 'table', '50', workspaceScope, 'Ingen feilede kall i valgt tidsrom.', {})
   kqlTile('platform', 'Plattformfeil (oppstart, container)', '''
 AppServicePlatformLogs
 | where Level in~ ("Error", "Warning")
 | summarize Antall = count(), Sist = max(TimeGenerated) by App = tostring(split(_ResourceId, "/")[-1]), Level, Melding = substring(Message, 0, 200)
 | top 20 by Sist desc
-''', 'table', '50', workspaceScope)
+''', 'table', '50', workspaceScope, 'Ingen plattformfeil eller -advarsler i valgt tidsrom.', {})
   metricTile('plan', 'App Service-planen: CPU og minne (%)', 'microsoft.web/serverfarms', appServicePlan.id, ['CpuPercentage', 'MemoryPercentage'], '50')
   metricTile('mysql', 'MySQL: CPU og minne (%)', 'microsoft.dbformysql/flexibleservers', mysqlServer.id, ['cpu_percent', 'memory_percent'], '50')
   kqlTile('slow-queries', 'Trege MySQL-spørringer', '''
@@ -729,12 +741,12 @@ AzureDiagnostics
 | where Category == "MySqlSlowLogs"
 | project TimeGenerated, Sekunder = column_ifexists("query_time_d", real(null)), ['Rader lest'] = column_ifexists("rows_examined_d", real(null)), Database = column_ifexists("db_s", ""), Sql = substring(column_ifexists("sql_text_s", ""), 0, 300)
 | top 50 by Sekunder desc
-''', 'table', '100', workspaceScope)
+''', 'table', '100', workspaceScope, 'Ingen spørringer over ${slowQueryThresholdSeconds} sekunder i valgt tidsrom.', {})
   kqlTile('ingestion', 'Loggvolum per dag (MB)', '''
 Usage
 | where IsBillable == true
 | summarize MB = round(sum(Quantity), 1) by bin(TimeGenerated, 1d), DataType
-''', 'barchart', '100', workspaceScope)
+''', 'barchart', '100', workspaceScope, 'Ingen fakturerbare logger i valgt tidsrom.', {})
 ]
 
 resource workbook 'Microsoft.Insights/workbooks@2023-06-01' = {
