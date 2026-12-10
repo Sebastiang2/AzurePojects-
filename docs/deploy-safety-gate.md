@@ -25,7 +25,11 @@ bash Infrastructure/scripts/verify-secure-parameters.sh --deployment main
 Fremgangsmåten rundt (sikkerhetskopi, etterkontroll, rollback) står i [`deploy-runbook.md`](deploy-runbook.md).
 
 Nøkler (`--deployment`) står i `Infrastructure/safety/manifest.json`: `main`, `adminapp-a`, `adminapp-b-rbac`,
-`adminapp-c-domain`, `swa-web`, `swa-domain-app-cetchapp-com`, `swa-domain-invi-lol`, `swa-domain-www-invi-lol`.
+`adminapp-c-domain`, `swa-web`, `swa-domain-app-cetchapp-com`, `swa-domain-invi-lol`, `swa-domain-www-invi-lol`,
+`observability` (se [`observability.md`](observability.md)), og Studio-nøklene som står der.
+
+Alle kall i oppsamleren får `--subscription` (`az rest` får det gjennom URL-en). Uten det logger Azure CLI inn med kontoen til
+*standardabonnementet*, og ligger det i en annen tenant, feiler kallet (`AADSTS50020`) og gaten stopper på manglende bevis.
 
 `preflight.sh` bruker `--allow-dirty` for lokal gjennomgang av uforpliktede endringer. En rapport fra den kan ikke brukes til
 utrulling: `deploy.sh` kjører sin egen gate og krever ren arbeidskopi på `origin/main`.

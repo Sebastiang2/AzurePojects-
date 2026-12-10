@@ -79,14 +79,16 @@ Produksjonsmiljøet består av følgende komponenter:
 - **Merk**: `swa-invi-app-web-prod-001` er en annen ressurs og ikke et tidligere navn på denne. Den ble aldri tatt i bruk (Free, uten innhold og uten domener), er fjernet fra IaC og er ikke lenger en del av ønsket tilstand. Azure-ressursen kan finnes til den slettes separat; en Incremental deployment sletter den ikke.
 
 ### Overvåking / Monitoring
-- **Log Analytics Workspace**: `log-invi-prod-001`
-  - Retention: 30 dager
+Alt på ett sted, se [docs/observability.md](docs/observability.md).
+
+- **Log Analytics Workspace**: `log-invi-prod-001`. Alle apper, MySQL (slow query log) og Key Vault (audit) skriver hit
+  - Retention: 30 dager (App Insights-tabellene 90)
   - Daily quota: 1 GB
-  
-- **Application Insights**:
-  - `appi-invi-auth-api-prod-001` (for Auth API)
-  - `appi-invi-data-api-prod-001` (for Data API)
-  - Koblet til Log Analytics workspace
+- **Application Insights**: `appi-invi-prod-001`, felles for alle appene (fase 2 flytter dem dit). Til da har hver app sin egen
+  (`appi-invi-{auth-api,data-api,admin,studio,studio-api}-prod-001`), alle i samme workspace
+- **Dashboard**: workbooken «Invi prod» (Monitor → Workbooks)
+- **Varsler**: action group `ag-invi-prod-001`, e-post til Owner-rollen på abonnementet. Alarmer for oppetid (tre tester
+  utenfra), 5xx og helsesjekk per app, unntak, App Service-planen, MySQL og dagsgrensen for logger
 
 ### Private DNS Zones
 - `privatelink.mysql.database.azure.com` (for MySQL)
@@ -106,7 +108,8 @@ Infrastructure/
 │   ├── privatedns.bicep        # Private DNS zones
 │   ├── mysql.bicep             # MySQL Flexible Server
 │   ├── keyvault.bicep          # Key Vault med private endpoint
-│   ├── monitoring.bicep        # Log Analytics og Application Insights
+│   ├── monitoring.bicep        # Log Analytics og Application Insights for API-ene
+│   ├── observability.bicep     # Felles App Insights, varsler, alarmer, oppetidstester, dashboard, manglende diagnostikk
 │   ├── appservice.bicep        # Auth API og Data API
 │   ├── rbac.bicep              # RBAC for Key Vault tilgang
 │   ├── staticwebapp.bicep      # Static Web App (bare resource)
@@ -124,6 +127,7 @@ Infrastructure/
 │   ├── prod.adminapp.domain-admin-cetchapp-com.bicepparam  # Admin domain (C)
 │   ├── prod.studioapi.bicepparam  # Studio API deployment (A)
 │   ├── prod.studioapi.rbac-owner.bicepparam  # Studio API RBAC (B, krever Owner)
+│   ├── prod.observability.bicepparam  # Overvåking (observability.bicep)
 │   ├── prod.staticwebapp-web.bicepparam  # Static Web App (uten domener)
 │   ├── prod.staticwebapp-web.domain-invi-lol.bicepparam
 │   ├── prod.staticwebapp-web.domain-www-invi-lol.bicepparam
@@ -137,7 +141,8 @@ Infrastructure/
 docs/
 ├── deploy-safety-gate.md       # Hva gaten kontrollerer og ikke kan kontrollere
 ├── deploy-runbook.md           # Utrulling og rollback, steg for steg
-└── iac-avstemming.md           # Avstemming av Bicep mot produksjon
+├── iac-avstemming.md           # Avstemming av Bicep mot produksjon
+└── observability.md            # Overvåking, logging og sporing: hvor du ser, alarmene, kostnad, neste faser
 ```
 
 ## Deployment
@@ -189,6 +194,7 @@ Nøkler (`--deployment`) og hva hver får endre står i `Infrastructure/safety/m
 | `adminapp-c-domain` | `prod.adminapp.domain-admin-cetchapp-com.bicepparam` | domene og TLS for admin |
 | `studioapi-a` | `prod.studioapi.bicepparam` | Studio API og GitHub deploy-identiteten (Contributor) |
 | `studioapi-b-rbac` | `prod.studioapi.rbac-owner.bicepparam` | Key Vault-tilgang og deploy-rett for Studio API (krever Owner) |
+| `observability` | `prod.observability.bicepparam` | felles App Insights, varsler, alarmer, oppetidstester, dashboard, diagnostikk for Auth API, Key Vault og MySQL (Contributor; ingen omstart) |
 | `swa-web` | `prod.staticwebapp-web.bicepparam` | Static Web App (uten domener) |
 | `swa-domain-app-cetchapp-com`, `swa-domain-invi-lol`, `swa-domain-www-invi-lol` | `prod.staticwebapp-web.domain-*.bicepparam` | ett domene per utrulling |
 
@@ -310,7 +316,8 @@ Dette repoet inneholder **kun infrastrukturkode**. Følgende er **ikke** inklude
 
 5. **Entra ID app registrations** – må opprettes manuelt før admin app Easy Auth fungerer
 
-6. **Application Insights queries og alerts** – konfigureres i Azure Portal
+6. **Instrumentering i appene** (OpenTelemetry, loggnivåer) – i app-repoene. Alarmer, oppetidstester og dashboard ligger her
+   (`observability.bicep`); se [docs/observability.md](docs/observability.md)
 
 ## Deployment Mode
 
