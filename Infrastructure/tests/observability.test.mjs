@@ -146,6 +146,26 @@ test("rendered: the shared Application Insights resource is workspace-based in t
   assert.match(appi.properties.WorkspaceResourceId, /\/workspaces\/log-invi-prod-001$/);
 });
 
+// After the first deployment (2026-12-10) the post-deployment gate failed on two what-if entries that were no change at all.
+test("rendered: each diagnostic setting declares the destination type Azure reports back, so what-if sees no removal", { skip: !haveSnapshot }, () => {
+  const destination = Object.fromEntries(
+    render().filter((r) => r.type === "Microsoft.Insights/diagnosticSettings").map((r) => [r.name, r.properties.logAnalyticsDestinationType ?? null]),
+  );
+  assert.deepEqual(destination, {
+    "diag-app-invi-auth-api-prod-001": null, // App Service reports none
+    "diag-kv-invi-prod-001": "Dedicated",
+    "diag-mysql-invi-prod-001": "AzureDiagnostics", // set by Azure for this server when left out
+  });
+});
+
+test("the workbook's content is platform noise only as a Create of serializedData (a GET leaves it out)", () => {
+  const rules = manifest.noise.filter((n) => n.type === "Microsoft.Insights/workbooks");
+  assert.equal(rules.length, 1);
+  assert.deepEqual(rules[0].ops, ["Create"], "a Modify or Delete of the content is never noise");
+  assert.deepEqual(rules[0].paths, ["properties.serializedData"], "nothing else of a workbook is noise");
+  assert.match(rules[0].why, /canFetchContent/);
+});
+
 test("rendered: the workbook is valid JSON and every query reads the workspace", { skip: !haveSnapshot }, () => {
   const workbook = render().find((r) => r.type === "Microsoft.Insights/workbooks");
   assert.equal(workbook.properties.displayName, "Invi prod");

@@ -188,6 +188,16 @@
       "why": "Read-only: the value the server reports in effect. A template sets properties.value; currentValue follows it and cannot be written."
     },
     {
+      "type": "Microsoft.Insights/workbooks",
+      "ops": [
+        "Create"
+      ],
+      "paths": [
+        "properties.serializedData"
+      ],
+      "why": "A GET of a workbook leaves serializedData out unless canFetchContent=true, so what-if reports the template's content as Create on every run, changed or not (seen 2026-12-10 after the first observability deployment; the live content equaled the template). Every deployment writes the whole content; tests/observability.test.mjs checks it."
+    },
+    {
       "type": "Microsoft.Insights/components",
       "ops": [
         "Create"

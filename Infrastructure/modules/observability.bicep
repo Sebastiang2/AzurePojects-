@@ -577,13 +577,15 @@ resource keyVaultDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-p
   }
 }
 
-// Queries slower than long_query_time, in AzureDiagnostics (Category MySqlSlowLogs).
+// Queries slower than long_query_time, in AzureDiagnostics (Category MySqlSlowLogs). The destination type is the value Azure
+// sets for this server and reports back; left out, every later what-if reports it as removed (seen 2026-12-10, first deploy).
 resource mysqlDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   name: 'diag-${mysqlServerName}'
   scope: mysqlServer
 
   properties: {
     workspaceId: logAnalytics.id
+    logAnalyticsDestinationType: 'AzureDiagnostics'
     logs: [
       {
         category: 'MySqlSlowLogs'
