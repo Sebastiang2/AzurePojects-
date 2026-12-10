@@ -99,7 +99,7 @@ for app in "${APPS[@]}"; do
   call         "apps/$app.hostnamebindings"       az rest --method get --url "$site/hostNameBindings?api-version=2024-04-01" -o json
   call         "apps/$app.networkconfig"          az rest --method get --url "$site/config/virtualNetwork?api-version=2024-04-01" -o json
   call         "apps/$app.authsettingsv2"         az rest --method get --url "$site/config/authsettingsV2?api-version=2024-04-01" -o json
-  call         "apps/$app.diag"                   az monitor diagnostic-settings list --resource "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Web/sites/$app" -o json
+  call         "apps/$app.diag"                   az monitor diagnostic-settings list --resource "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Web/sites/$app" --subscription "$SUB" -o json
 done
 
 call         plan                  az appservice plan show -g "$RG" -n asp-invi-prod-001 --subscription "$SUB" -o json
@@ -120,8 +120,8 @@ fi
 
 call         mysql                 az mysql flexible-server show -g "$RG" -n mysql-invi-prod-001 --subscription "$SUB" -o json
 call         keyvault              az keyvault show -n kv-invi-prod-001 --subscription "$SUB" -o json
-call         keyvault.diag         az monitor diagnostic-settings list --resource "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.KeyVault/vaults/kv-invi-prod-001" -o json
-call         mysql.diag            az monitor diagnostic-settings list --resource "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.DBforMySQL/flexibleServers/mysql-invi-prod-001" -o json
+call         keyvault.diag         az monitor diagnostic-settings list --resource "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.KeyVault/vaults/kv-invi-prod-001" --subscription "$SUB" -o json
+call         mysql.diag            az monitor diagnostic-settings list --resource "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.DBforMySQL/flexibleServers/mysql-invi-prod-001" --subscription "$SUB" -o json
 
 call         roleassignments       az role assignment list --all --subscription "$SUB" -o json
 call         identities            az identity list -g "$RG" --subscription "$SUB" -o json
